@@ -1,0 +1,17 @@
+[Unit]
+Description=Check and recover the fleet gateway on this host
+After=network-online.target docker.service
+Wants=network-online.target docker.service
+ConditionPathExists=!/etc/fleet-gateway-recovery/maintenance
+ConditionFileIsExecutable=/opt/fleet-worker-gateway/worker-gateway
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B /usr/local/libexec/fleet-gateway-check.py local
+StateDirectory=fleet-gateway-check-local
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true

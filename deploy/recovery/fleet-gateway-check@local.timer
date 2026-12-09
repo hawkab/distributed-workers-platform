@@ -1,0 +1,10 @@
+[Unit]
+Description=Periodically check the local fleet gateway
+
+[Timer]
+OnBootSec=45s
+OnUnitInactiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

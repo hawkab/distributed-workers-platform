@@ -120,3 +120,27 @@ proxy permits a large header up to the Go HTTP server's existing 1 MiB default
 capacity, rather than nginx's smaller per-header default. Small normal requests
 use the regular header buffer. The gateway validates the profile and binds it
 to the credential; a caller cannot select another worker by an ID in a header.
+
+## Gateway recovery on the VPS
+
+On an existing fleet VPS run `sudo sh deploy/recovery/install.sh` from this checkout.
+This installs the local readiness check and enables the gateway for boot. Updating
+the configuration leaves a healthy gateway process serving requests. Fresh
+provisioning with `configure-host.py` installs the same files.
+
+At startup systemd orders the gateway after Docker. One pre-start process waits
+for the dedicated PostgreSQL instance to accept connections, including after WAL
+replay. A process exit triggers a restart. A minute timer checks the local HTTP
+endpoint and ensures the two dedicated containers are running. Three consecutive
+failed checks trigger repair of the failed component. The checker waits during
+database recovery and systemd transitions. It starts a stopped frontend through
+the nginx service, whose pre-start step checks the configuration. A five-minute cooldown gives a requested
+repair time to complete. PostgreSQL holds the jobs, attempts and results.
+
+Check `systemctl status fleet-gateway-check@local.timer` and
+`journalctl -u fleet-gateway-check@local.service`. The current result is stored
+in `/var/lib/fleet-gateway-check-local/status.json`. Before planned maintenance
+create `/etc/fleet-gateway-recovery/maintenance` and stop the gateway with
+`systemctl stop fleet-worker-gateway`; remove the marker and start the gateway
+when ready. Disable the timer and remove the `80-recovery.conf` override before
+uninstalling its helper. These checks require the VPS to be powered on.
